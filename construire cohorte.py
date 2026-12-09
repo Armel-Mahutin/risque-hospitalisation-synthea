@@ -9,6 +9,7 @@ import numpy as np
 import pandas as pd
 
 src = sys.argv[1] if len(sys.argv) > 1 else "synthea/csv"
+sortie = sys.argv[2] if len(sys.argv) > 2 else "cohorte synthea.csv"
 to_dt = lambda s: pd.to_datetime(s, utc=True, errors="coerce").dt.tz_localize(None)
 
 pat = pd.read_csv(f"{src}/patients.csv")
@@ -23,6 +24,9 @@ vus = enc[(enc.START < ref) & (enc.START >= ref - pd.Timedelta(days=730))].PATIE
 p = pat[pat.Id.isin(vus) & (pat.DEATHDATE.isna() | (pat.DEATHDATE > ref))].copy()
 p["age"] = ((ref - p.BIRTHDATE).dt.days / 365.25).round(1)
 p = p[p.age >= 18].copy()
+
+# Décès pendant le suivi (risque concurrent) : conservé pour une analyse de sensibilité
+p["deces_pendant_suivi"] = (p.DEATHDATE.notna() & (p.DEATHDATE <= fin)).astype(int)
 
 # Issue : hospitalisation ou urgences dans les 12 mois après la date de référence
 apres = enc[(enc.START > ref) & (enc.START <= fin) & enc.ENCOUNTERCLASS.isin(["inpatient", "emergency"])]
@@ -73,9 +77,9 @@ p["sexe"] = p["GENDER"]; p["revenu"] = p["INCOME"]
 cols = ["Id", "age", "sexe", "revenu", "imc", "pas", "tabac_actuel_ou_ancien", "nb_pathologies", "diabete",
         "hypertension", "insuffisance_cardiaque", "bpco", "insuffisance_renale", "asthme",
         "depression", "nb_medicaments", "hospit_12mois_avant", "urgences_12mois_avant",
-        "consult_12mois_avant", "hospit_ou_urgences_12mois"]
+        "consult_12mois_avant", "deces_pendant_suivi", "hospit_ou_urgences_12mois"]
 out = p[cols].rename(columns={"Id": "patient"})
-out.to_csv("cohorte synthea.csv", index=False)
+out.to_csv(sortie, index=False)
 print(f"Date de référence : {ref.date()} ; {len(out)} adultes ; "
       f"hospitalisation ou urgences à 12 mois : {out.hospit_ou_urgences_12mois.mean():.1%}")
 print(out.isna().mean().round(3)[out.isna().mean() > 0])

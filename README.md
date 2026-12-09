@@ -1,6 +1,6 @@
 # Risque d'hospitalisation ou de passage aux urgences à 12 mois (données Synthea)
 
-Ce projet prédit, pour des adultes suivis en soins primaires, le risque d'au moins une hospitalisation ou d'un passage aux urgences dans l'année, à partir de leur dossier médical. Il compare une régression logistique et un modèle de gradient boosting, et vérifie si le modèle est aussi juste pour tous les groupes (sexe, revenu).
+Ce projet prédit, pour des adultes suivis en soins primaires, le risque d'au moins une hospitalisation ou d'un passage aux urgences dans l'année, à partir de leur dossier médical. Il compare une régression logistique et un modèle de gradient boosting, et vérifie si le modèle est aussi juste pour tous les groupes (sexe, revenu). Analyse rapportée selon TRIPOD+AI (développement et validation interne).
 
 Auteur : Armel Mahutin KANHONOU · [Portfolio](https://armel-mahutin.github.io) · ORCID [0009-0005-1764-1327](https://orcid.org/0009-0005-1764-1327)
 
@@ -10,31 +10,36 @@ Auteur : Armel Mahutin KANHONOU · [Portfolio](https://armel-mahutin.github.io) 
 
 - Population générée : 4 596 patients du Massachusetts, 10 ans d'historique (graine 2026).
 - Cohorte analysée : **3 058 adultes** vivants et vus au moins une fois dans les 2 ans précédant la date de référence (23/11/2025).
-- Issue : au moins une hospitalisation ou un passage aux urgences dans les 12 mois suivants : **16,6 %**.
+- Issue : au moins une hospitalisation ou un passage aux urgences dans les 12 mois suivants : **509 adultes (16,6 %)**.
+- 20 personnes sont décédées pendant le suivi (risque concurrent) : une analyse de sensibilité les exclut.
 
 ## Variables (toutes mesurées avant la date de référence)
 
-Âge, sexe, revenu, IMC, pression artérielle systolique, tabagisme actuel ou ancien, nombre de maladies chroniques actives, diabète, hypertension, insuffisance cardiaque, BPCO, insuffisance rénale chronique, asthme, dépression, nombre de médicaments en cours, hospitalisations, passages aux urgences et consultations des 12 mois précédents.
+Âge, sexe, revenu, IMC, pression artérielle systolique, tabagisme actuel ou ancien, nombre de maladies chroniques actives, diabète, hypertension, insuffisance cardiaque, BPCO, insuffisance rénale chronique, asthme, dépression, nombre de médicaments en cours, hospitalisations, passages aux urgences et consultations des 12 mois précédents. Aucune information postérieure à la date de référence n'entre dans les variables.
 
-Aucune information postérieure à la date de référence n'entre dans les variables, ce qui évite la fuite de données dans le temps.
+## Démarche (fixée à l'avance)
 
-## Démarche
-
-1. Jeu de test de 25 % mis de côté avant toute modélisation (une ligne par patient).
-2. Prétraitement dans un pipeline : imputation, standardisation, encodage, appris sur les seules données d'apprentissage.
-3. Validation croisée stratifiée à 5 plis, puis évaluation sur le jeu de test : AUC avec IC à 95 % (bootstrap), score de Brier, calibration.
-4. Importance des variables par permutation.
-5. **Équité** : taux observé, risque prédit moyen et AUC par sexe et par quintile de revenu.
+1. **Tout l'échantillon sert au développement.** Avec 509 événements, couper un petit jeu de test donne des estimations instables (Steyerberg, 2019). La performance est estimée par **validation croisée répétée** (5 plis × 10 répétitions), puis **corrigée de l'optimisme par bootstrap** (Harrell, 200 rééchantillonnages).
+2. **Choix du modèle par validation croisée uniquement**, règle annoncée : régression logistique, sauf si le gradient boosting gagne au moins 0,01 d'AUC.
+3. **Prétraitement dans un pipeline** appris sur les seules données d'apprentissage de chaque pli : comptes très asymétriques (jusqu'à 175 consultations par an) passés en log(1 + x), spline cubique sur l'âge, imputation, standardisation.
+4. **Mesures** : AUC, score de Brier standardisé, calibration (intercept, pente, rapport observé/attendu), courbe de décision, avec IC 95 % par bootstrap.
+5. **Équité** : rapport observé/attendu et AUC par sexe et par quintile de revenu, sur les prédictions hors échantillon, avec IC 95 %.
 
 ## Résultats
 
-| Modèle | AUC en validation croisée | AUC sur le jeu de test (IC 95 %) | Score de Brier |
-|---|---|---|---|
-| Régression logistique | 0,646 (± 0,039) | 0,585 (0,524 – 0,643) | 0,133 |
-| Gradient boosting | 0,650 (± 0,011) | **0,659** (0,606 – 0,714) | **0,130** |
-| Référence : taux moyen | – | 0,500 | 0,139 |
+En validation croisée répétée, la régression logistique fait mieux que le boosting (AUC 0,675 contre 0,660 ; le boosting ne gagne que dans 12 % des plis) : **la régression logistique est retenue**.
 
-![Discrimination et calibration](1%20discrimination%20et%20calibration.png)
+| Mesure (régression logistique) | Hors échantillon, validation croisée répétée (IC 95 %) | Corrigée de l'optimisme (bootstrap) |
+|---|---|---|
+| AUC | **0,676** (0,647 – 0,703) | 0,676 |
+| Pente de calibration | 0,93 (0,78 – 1,08) | 0,94 |
+| Intercept de calibration | 0,00 (−0,10 – 0,09) | 0,00 |
+| Observé / attendu | 1,00 (0,92 – 1,07) | 1,00 |
+| Brier standardisé | 0,07 (0,05 – 0,10) | 0,07 |
+
+Sans les 20 personnes décédées pendant le suivi, l'AUC vaut 0,665 : le résultat ne dépend pas d'elles.
+
+![Discrimination, calibration et décision](1%20discrimination%20et%20calibration.png)
 
 ![Importance des variables](2%20importance%20des%20variables.png)
 
@@ -42,13 +47,20 @@ Aucune information postérieure à la date de référence n'entre dans les varia
 
 ## Lecture
 
-- **La prédiction est modeste (AUC ≈ 0,66).** C'est un résultat honnête : le recours aux urgences dépend aussi d'événements aigus imprévisibles à partir du seul dossier médical. Le modèle n'améliore que légèrement le score de Brier par rapport au taux moyen.
-- **Le gradient boosting fait un peu mieux** que la régression logistique sur le jeu de test, mais les intervalles de confiance se chevauchent.
-- **Équité** : le risque prédit s'écarte du risque observé en sens opposés chez les femmes (19,4 % prédit contre 16,7 % observé, IC 95 % exact 13,2–20,7) et chez les hommes (13,4 % contre 16,5 %, IC 95 % 12,9–20,8). Les deux valeurs prédites restent dans l'intervalle de confiance du taux observé : avec environ 400 personnes par sexe dans le jeu de test, ces écarts peuvent relever du hasard. Pour conclure, il faudrait une cohorte plus grande (Synthea permet d'en générer une gratuitement), puis recalibrer par sexe si l'écart se confirme. Les écarts entre quintiles de revenu reposent sur environ 150 personnes par groupe et sont à interpréter avec prudence.
+- **La prédiction est modeste (AUC ≈ 0,68), et ce chiffre est solide** : deux méthodes indépendantes (validation croisée répétée, bootstrap) donnent la même valeur. Le recours aux urgences dépend aussi d'événements aigus imprévisibles à partir du dossier.
+- **La calibration est bonne** : pente proche de 1, observé/attendu de 1,00.
+- **Équité** : le modèle est bien calibré dans chaque groupe. Le rapport observé/attendu va de 0,94 à 1,10 selon le quintile de revenu et vaut 1,01 chez les femmes et 0,99 chez les hommes ; tous les IC contiennent 1. La discrimination est un peu plus faible chez les hommes (AUC 0,64 ; 0,60 – 0,69) que chez les femmes (0,68 ; 0,65 – 0,72), avec des IC qui se chevauchent.
+
+## Correction par rapport à la version précédente
+
+- La version précédente **choisissait le modèle en regardant le jeu de test**, ce qui rendait ce test optimiste. Le choix se fait maintenant en validation croisée.
+- Elle concluait que le boosting faisait mieux (AUC de test 0,659 contre 0,585). Cet écart venait de comptes non transformés, qui pénalisaient la régression logistique, et d'un jeu de test de 765 personnes seulement. Une fois les comptes transformés, la régression logistique fait mieux.
+- Elle signalait un écart de calibration entre femmes et hommes. Sur toute la cohorte, avec des IC, cet écart disparaît : il tenait au petit jeu de test.
 
 ## Limites
 
 - Données synthétiques : les relations reflètent les règles du simulateur, pas forcément la réalité. Le projet sert à montrer la démarche, pas à produire un outil clinique.
+- Cohorte modeste (509 événements) : une population Synthea plus grande est la prochaine étape.
 - Le tabagisme actif est très rare dans cette population simulée, d'où le regroupement « actuel ou ancien ».
 - Pas de validation externe.
 
@@ -62,7 +74,7 @@ java -jar synthea-with-dependencies.jar -s 2026 -r 20261123 -p 4000 \
   --exporter.years_of_history=10 Massachusetts
 ```
 
-2. Construire la cohorte, puis modéliser :
+2. Construire la cohorte, puis modéliser (environ une minute) :
 
 ```bash
 pip install -r requirements.txt
@@ -70,7 +82,7 @@ python "construire cohorte.py" output/csv
 python modeliser.py
 ```
 
-La cohorte obtenue (`cohorte synthea.csv`) est fournie pour lancer directement `modeliser.py`.
+La cohorte obtenue (`cohorte synthea.csv`) est fournie pour lancer directement `modeliser.py` ; la reconstruire à partir des fichiers Synthea redonne exactement la même.
 
 ## Fichiers
 

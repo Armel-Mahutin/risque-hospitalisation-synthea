@@ -1,90 +1,232 @@
 {
   "cohorte": {
+    "fichier": "cohorte synthea.csv",
     "adultes": 3058,
-    "taux_evenement": 0.166,
-    "apprentissage": 2293,
-    "test": 765
+    "evenements": 509,
+    "taux_evenement": 0.166
   },
-  "performances": {
+  "validation_croisee_repetee": {
     "Régression logistique": {
-      "auc_cv": 0.646,
-      "auc_cv_et": 0.039,
-      "auc_test": 0.585,
-      "auc_test_ic": [
-        0.524,
-        0.643
-      ],
-      "brier_test": 0.1332
+      "auc_moyenne": 0.6748,
+      "auc_et": 0.0302
     },
     "Gradient boosting": {
-      "auc_cv": 0.65,
-      "auc_cv_et": 0.011,
-      "auc_test": 0.659,
-      "auc_test_ic": [
-        0.606,
-        0.714
-      ],
-      "brier_test": 0.1302
+      "auc_moyenne": 0.6599,
+      "auc_et": 0.0299
+    },
+    "ecart_gb_moins_lr": {
+      "moyenne": -0.015,
+      "part_des_plis_ou_gb_fait_mieux": 0.12
     }
   },
-  "reference_brier": 0.1385,
-  "modele_retenu": "Gradient boosting",
+  "regle_de_choix": "régression logistique sauf gain d'AUC >= 0,01 du gradient boosting en validation croisée",
+  "modele_retenu": "Régression logistique",
+  "performance_corrigee_optimisme": {
+    "auc": {
+      "apparente": 0.6929,
+      "optimisme": 0.0167,
+      "corrigee": 0.6762
+    },
+    "brier": {
+      "apparente": 0.1267,
+      "optimisme": -0.0023,
+      "corrigee": 0.1291
+    },
+    "brier_standardise": {
+      "apparente": 0.0868,
+      "optimisme": 0.0159,
+      "corrigee": 0.0709
+    },
+    "intercept_calibration": {
+      "apparente": -0.0005,
+      "optimisme": -0.0027,
+      "corrigee": 0.0022
+    },
+    "pente_calibration": {
+      "apparente": 1.0237,
+      "optimisme": 0.087,
+      "corrigee": 0.9368
+    },
+    "observe_sur_attendu": {
+      "apparente": 0.9996,
+      "optimisme": -0.003,
+      "corrigee": 1.0027
+    }
+  },
+  "performance_hors_echantillon": {
+    "auc": {
+      "estimation": 0.6755,
+      "ic95": [
+        0.6468,
+        0.7031
+      ]
+    },
+    "brier": {
+      "estimation": 0.1288,
+      "ic95": [
+        0.1202,
+        0.1377
+      ]
+    },
+    "brier_standardise": {
+      "estimation": 0.0717,
+      "ic95": [
+        0.0466,
+        0.0963
+      ]
+    },
+    "intercept_calibration": {
+      "estimation": 0.0,
+      "ic95": [
+        -0.1029,
+        0.0919
+      ]
+    },
+    "pente_calibration": {
+      "estimation": 0.9284,
+      "ic95": [
+        0.7775,
+        1.0775
+      ]
+    },
+    "observe_sur_attendu": {
+      "estimation": 1.0,
+      "ic95": [
+        0.9237,
+        1.0721
+      ]
+    }
+  },
   "equite": [
     {
       "variable": "sexe",
       "groupe": "F",
-      "n": 402,
-      "taux_observe": 0.167,
-      "risque_predit_moyen": 0.194,
-      "auc": 0.642
+      "n": 1585,
+      "evenements": 311,
+      "taux_observe": 0.196,
+      "risque_predit_moyen": 0.195,
+      "o_sur_e": 1.007,
+      "o_sur_e_ic95": [
+        0.915,
+        1.107
+      ],
+      "auc": 0.684,
+      "auc_ic95": [
+        0.649,
+        0.716
+      ]
     },
     {
       "variable": "sexe",
       "groupe": "M",
-      "n": 363,
-      "taux_observe": 0.165,
-      "risque_predit_moyen": 0.134,
-      "auc": 0.699
+      "n": 1473,
+      "evenements": 198,
+      "taux_observe": 0.134,
+      "risque_predit_moyen": 0.136,
+      "o_sur_e": 0.99,
+      "o_sur_e_ic95": [
+        0.872,
+        1.125
+      ],
+      "auc": 0.643,
+      "auc_ic95": [
+        0.603,
+        0.689
+      ]
     },
     {
       "variable": "quintile_revenu",
       "groupe": "Q1 (plus faible)",
-      "n": 153,
-      "taux_observe": 0.176,
-      "risque_predit_moyen": 0.187,
-      "auc": 0.651
+      "n": 612,
+      "evenements": 125,
+      "taux_observe": 0.204,
+      "risque_predit_moyen": 0.201,
+      "o_sur_e": 1.017,
+      "o_sur_e_ic95": [
+        0.863,
+        1.164
+      ],
+      "auc": 0.66,
+      "auc_ic95": [
+        0.604,
+        0.721
+      ]
     },
     {
       "variable": "quintile_revenu",
       "groupe": "Q2",
-      "n": 153,
-      "taux_observe": 0.163,
-      "risque_predit_moyen": 0.166,
-      "auc": 0.6
+      "n": 611,
+      "evenements": 101,
+      "taux_observe": 0.165,
+      "risque_predit_moyen": 0.176,
+      "o_sur_e": 0.94,
+      "o_sur_e_ic95": [
+        0.776,
+        1.116
+      ],
+      "auc": 0.699,
+      "auc_ic95": [
+        0.642,
+        0.753
+      ]
     },
     {
       "variable": "quintile_revenu",
       "groupe": "Q3",
-      "n": 153,
-      "taux_observe": 0.163,
-      "risque_predit_moyen": 0.174,
-      "auc": 0.759
+      "n": 612,
+      "evenements": 106,
+      "taux_observe": 0.173,
+      "risque_predit_moyen": 0.157,
+      "o_sur_e": 1.1,
+      "o_sur_e_ic95": [
+        0.903,
+        1.267
+      ],
+      "auc": 0.695,
+      "auc_ic95": [
+        0.638,
+        0.759
+      ]
     },
     {
       "variable": "quintile_revenu",
       "groupe": "Q4",
-      "n": 153,
-      "taux_observe": 0.176,
-      "risque_predit_moyen": 0.151,
-      "auc": 0.695
+      "n": 611,
+      "evenements": 91,
+      "taux_observe": 0.149,
+      "risque_predit_moyen": 0.153,
+      "o_sur_e": 0.976,
+      "o_sur_e_ic95": [
+        0.788,
+        1.169
+      ],
+      "auc": 0.671,
+      "auc_ic95": [
+        0.607,
+        0.726
+      ]
     },
     {
       "variable": "quintile_revenu",
       "groupe": "Q5 (plus élevé)",
-      "n": 153,
-      "taux_observe": 0.15,
-      "risque_predit_moyen": 0.149,
-      "auc": 0.595
+      "n": 612,
+      "evenements": 86,
+      "taux_observe": 0.141,
+      "risque_predit_moyen": 0.146,
+      "o_sur_e": 0.966,
+      "o_sur_e_ic95": [
+        0.789,
+        1.15
+      ],
+      "auc": 0.636,
+      "auc_ic95": [
+        0.566,
+        0.707
+      ]
     }
-  ]
+  ],
+  "sensibilite": {
+    "deces_pendant_suivi": 20,
+    "auc_sans_deces": 0.665
+  }
 }
